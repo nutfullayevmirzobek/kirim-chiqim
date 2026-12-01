@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="uz" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SmartWallet - Budjet va Xarajatlar Hisoblagichi</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <script>
+        const storedTheme = localStorage.getItem('theme');
+        if (storedTheme === 'dark') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+</head>
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-900 dark:text-gray-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- Navbar -->
+    <header class="sticky top-0 z-40 bg-white/80 dark:bg-gray-900/80 backdrop-blur-md border-b border-gray-200 dark:border-gray-800">
+        <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="text-xl font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-2">
+                    💰 SmartWallet
+                </span>
+            </div>
+            <button onclick="toggleTheme()" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-sm font-medium transition">
+                <span id="themeText">Tungi rejim</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Asosiy qism -->
+    <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
+        
+        <!-- Balans kartochkalari -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="bg-white dark:bg-gray-900 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                <p class="text-xs text-gray-400 uppercase font-semibold">Umumiy balans</p>
+                <h2 class="text-2xl font-bold mt-1 text-gray-900 dark:text-white" id="totalBalance">0 so'm</h2>
+            </div>
+            <div class="bg-white dark:bg-gray-900 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                <p class="text-xs text-emerald-500 uppercase font-semibold">Jami daromad</p>
+                <h2 class="text-2xl font-bold mt-1 text-emerald-600 dark:text-emerald-400" id="totalIncome">0 so'm</h2>
+            </div>
+            <div class="bg-white dark:bg-gray-900 p-5 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800">
+                <p class="text-xs text-red-500 uppercase font-semibold">Jami xarajat</p>
+                <h2 class="text-2xl font-bold mt-1 text-red-600 dark:text-red-400" id="totalExpense">0 so'm</h2>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            
+            <!-- Chap tomon: Tranzaksiya qo'shish formasi -->
+            <div class="bg-white dark:bg-gray-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 h-fit">
+                <h2 class="text-lg font-semibold mb-4">➕ Yangi operatsiya</h2>
+                
+                <form id="transactionForm" onsubmit="addTransaction(event)" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Nomi (Izoh)</label>
+                        <input type="text" id="descInput" required placeholder="Masalan: Maosh, Oziq-ovqat..." class="w-full px-4 py-2.5 rounded-xl text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Summasi (so'm)</label>
+                        <input type="number" id="amountInput" required placeholder="100000" class="w-full px-4 py-2.5 rounded-xl text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Turi</label>
+                        <select id="typeInput" class="w-full px-4 py-2.5 rounded-xl text-sm bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="income">Daromad (+)</option>
+                            <option value="expense">Xarajat (-)</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl text-sm transition shadow-sm">
+                        Qo'shish
+                    </button>
+                </form>
+            </div>
+
+            <!-- O'ng tomon: Tranzaksiyalar tarixi -->
+            <div class="md:col-span-2 bg-white dark:bg-gray-900 p-6 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold">📜 Operatsiyalar tarixi</h2>
+                    <button onclick="clearAll()" class="text-xs text-red-500 hover:underline">Tozalash</button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto max-h-[400px] space-y-3 pr-1" id="transactionList">
+                    <!-- Dinamik qo'shiladi -->
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- JavaScript Mantiqi -->
+    <script>
+        let transactions = JSON.parse(localStorage.getItem('transactions')) || [
+            { id: 1, desc: "Oylik maosh", amount: 4500000, type: "income" },
+            { id: 2, desc: "Supermarket xaridi", amount: 350000, type: "expense" }
+        ];
+
+        function formatMoney(amount) {
+            return Number(amount).toLocaleString('uz-UZ') + " so'm";
+        }
+
+        function updateUI() {
+            const list = document.getElementById('transactionList');
+            let income = 0;
+            let expense = 0;
+
+            if (transactions.length === 0) {
+                list.innerHTML = `<p class="text-xs text-gray-400 text-center py-12">Hozircha operatsiyalar yo'q.</p>`;
+            } else {
+                list.innerHTML = transactions.map((item) => {
+                    if (item.type === 'income') income += Number(item.amount);
+                    else expense += Number(item.amount);
+
+                    const isInc = item.type === 'income';
+                    return `
+                        <div class="flex items-center justify-between p-3.5 bg-gray-50 dark:bg-gray-800/50 rounded-xl border border-gray-100 dark:border-gray-700/50">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl flex items-center justify-center ${isInc ? 'bg-emerald-100 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400' : 'bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400'}">
+                                    ${isInc ? '📥' : '📤'}
+                                </div>
+                                <div>
+                                    <h4 class="text-sm font-medium">${item.desc}</h4>
+                                    <span class="text-xs text-gray-400">${isInc ? 'Daromad' : 'Xarajat'}</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <span class="text-sm font-bold ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
+                                    ${isInc ? '+' : '-'}${formatMoney(item.amount)}
+                                </span>
+                                <button onclick="deleteTransaction(${item.id})" class="text-gray-400 hover:text-red-500 transition">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            const balance = income - expense;
+            document.getElementById('totalBalance').textContent = formatMoney(balance);
+            document.getElementById('totalIncome').textContent = formatMoney(income);
+            document.getElementById('totalExpense').textContent = formatMoney(expense);
+
+            localStorage.setItem('transactions', JSON.stringify(transactions));
+        }
+
+        function addTransaction(e) {
+            e.preventDefault();
+            const desc = document.getElementById('descInput').value.trim();
+            const amount = document.getElementById('amountInput').value;
+            const type = document.getElementById('typeInput').value;
+
+            if (desc && amount) {
+                const newTr = {
+                    id: Date.now(),
+                    desc,
+                    amount: Number(amount),
+                    type
+                };
+                transactions.unshift(newTr);
+                document.getElementById('transactionForm').reset();
+                updateUI();
+            }
+        }
+
+        function deleteTransaction(id) {
+            transactions = transactions.filter(t => t.id !== id);
+            updateUI();
+        }
+
+        function clearAll() {
+            if (confirm("Barcha ma'lumotlarni o'chirmoqchimisiz?")) {
+                transactions = [];
+                updateUI();
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                localStorage.setItem('theme', 'light');
+                document.getElementById('themeText').textContent = 'Tungi rejim';
+            } else {
+                html.classList.add('dark');
+                localStorage.setItem('theme', 'dark');
+                document.getElementById('themeText').textContent = 'Kunduzgi rejim';
+            }
+        }
+
+        if (localStorage.getItem('theme') === 'dark') {
+            document.getElementById('themeText').textContent = 'Kunduzgi rejim';
+        }
+        updateUI();
+    </script>
+</body>
+</html>
